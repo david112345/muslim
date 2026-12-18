@@ -2,4 +2,4 @@ name: IslamDatapackChat
 version: '__VERSION__'
 main: net.islamdatapack.chat.IslamChat
 api-version: '26.4'
-description: Lets the Islam Datapack hear "Bismillah" in chat (strict Bismillah rule).
+description: Lets the Islam Datapack hear "Bismillah" and "Alhamdulillah" in chat.

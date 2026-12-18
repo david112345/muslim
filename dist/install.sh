@@ -1,14 +1,14 @@
 #!/bin/bash
-# Islam Datapack 1.1.0 installer for a Minecraft Java server (vanilla, Paper, Spigot, Fabric...).
+# Islam Datapack 1.2.0 installer for a Minecraft Java server (vanilla, Paper, Spigot, Fabric...).
 #   sudo bash install.sh            (server folder defaults to /opt/minecraft; override with MC_DIR=...)
 # 1. puts the data pack in <world>/datapacks
 # 2. sets the texture pack in server.properties so players get it when they join
 # 3. restarts the server (worldgen data packs only load at startup)
 set -euo pipefail
 MC_DIR="${MC_DIR:-/opt/minecraft}"
-DATA_ZIP="IslamDatapack-1.1.0-data.zip"
-RES_ZIP="IslamDatapack-1.1.0-resources.zip"
-PLUGIN_JAR="IslamDatapackChat-1.1.0.jar"
+DATA_ZIP="IslamDatapack-1.2.0-data.zip"
+RES_ZIP="IslamDatapack-1.2.0-resources.zip"
+PLUGIN_JAR="IslamDatapackChat-1.2.0.jar"
 MODE="github"        # github: download from the repo | embedded: zips are inside this script
 RAW="https://raw.githubusercontent.com/david112345/muslim/main/dist"          # raw.githubusercontent.com base URL (github mode)
 PORT="${RESPACK_PORT:-8999}"
