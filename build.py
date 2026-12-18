@@ -6,7 +6,7 @@ Run:  python3 build.py           -> build/ (unpacked) and dist/islamdatapack-<ve
 import json, os, shutil, textwrap, zipfile
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 MODID = "islamdatapack"
 NS = "islam"
 PACK_FORMAT = (107, 129)  # 26.2 .. 26.4.1 (data formats); see README
@@ -306,7 +306,7 @@ for f in ["any", "pork", "carrion", "dates", "water", "sweet"]:
 OBJ_DUMMY = ["math", "joined", "wuduT", "prayT", "px", "pz", "pDate", "p1", "p2", "p3", "p4", "p5", "pTar", "pToday",
              "fullDays", "lastFull", "ate_any", "ate_pork", "ate_carrion", "ate_dates", "ate_water", "ate_sweet",
              "foodPrev", "eatCd", "fDate", "fast", "ramDays", "ramYear", "iftar", "tasbih", "tasbihT", "tasbihD",
-             "sadaqah", "zakatY", "miswak", "gift", "dropT", "greet",
+             "sadaqah", "zakatY", "miswak", "gift", "dropT", "greet", "bism", "forgot",
              "cFast", "cSuhoor", "cIftar", "cTaraweeh", "cFeed", "cQadr", "cRamadan", "cFitrZ", "cEidF", "cEidi",
              "cClothes", "cSweet", "cArafah", "cEidA", "cQurbani", "cShare", "cAshura"]
 OBJ_CRIT = {"food": "food", "sleep": "minecraft.custom:minecraft.sleep_in_bed", "deaths": "deathCount",
@@ -315,10 +315,11 @@ OBJ_CRIT = {"food": "food", "sleep": "minecraft.custom:minecraft.sleep_in_bed", 
 lines = [f"scoreboard objectives add isl.{o} dummy" for o in OBJ_DUMMY]
 lines += [f"scoreboard objectives add isl.{o} {c}" for o, c in OBJ_CRIT.items()]
 lines += ["scoreboard objectives add islam trigger"]
-consts = [7, 10, 24, 30, 40, 60, 100, 354, 1000, 24000]
+consts = [7, 10, 20, 24, 30, 40, 60, 100, 354, 1000, 24000]
 lines += [f"scoreboard players set #{c} isl.math {c}" for c in consts]
 F("load", "\n".join(lines) + f"""
     execute unless score #init isl.math matches 1 run function {NS}:init
+    execute unless score #strictbism isl.math matches 0..1 run scoreboard players set #strictbism isl.math 1
     data modify storage {NS}:data months set value {S(MONTHS)}
     # compute the time once without announcing anything
     scoreboard players set #quiet isl.math 1
@@ -350,6 +351,9 @@ F("uninstall", "\n".join([f"scoreboard objectives remove isl.{o}" for o in OBJ_D
 # Main loops
 # ----------------------------------------------------------------------------
 F("tick", f"""
+    # strict Bismillah: only while the companion Paper plugin (which reads chat) keeps #plugin topped up
+    execute if score #plugin isl.bism matches 1.. run scoreboard players remove #plugin isl.bism 1
+    execute store success score #bismOn isl.math if score #strictbism isl.math matches 1 if score #plugin isl.bism matches 1..
     scoreboard players add #tick isl.math 1
     execute if score #tick isl.math matches 20.. run function {NS}:slow
     execute as @a at @s run function {NS}:player/tick
@@ -381,6 +385,8 @@ files[f"data/{NS}/function/player/first_join.mcfunction"] = files[f"data/{NS}/fu
 F("player/tick", f"""
     # food: flags set by advancements last tick, foodPrev = hunger before eating
     execute if score @s isl.ate_any matches 1.. run function {NS}:food/process
+    execute if score @s isl.forgot matches 1.. run function {NS}:food/forgot_tick
+    execute if score @s isl.bism matches 1.. run scoreboard players remove @s isl.bism 1
     scoreboard players operation @s isl.foodPrev = @s isl.food
     execute if score @s isl.eatCd matches 1.. run scoreboard players remove @s isl.eatCd 1
     execute if score @s isl.dropT matches 1.. run scoreboard players remove @s isl.dropT 1
@@ -883,6 +889,7 @@ F("wudu/slept", f"""
 # Food, halal & fasting
 # ----------------------------------------------------------------------------
 F("food/process", f"""
+    execute if score #bismOn isl.math matches 1 run function {NS}:food/check_bism
     scoreboard players set #need isl.math 0
     execute if score @s isl.foodPrev matches ..6 run scoreboard players set #need isl.math 1
     scoreboard players set #haram isl.math 0
@@ -893,7 +900,7 @@ F("food/process", f"""
     execute if score #suhoor isl.math matches 1 unless score @s isl.cSuhoor = #year isl.math run function {NS}:fast/suhoor
     execute if score @s isl.iftar matches 1 run function {NS}:fast/iftar
     execute if score @s isl.ate_sweet matches 1.. if score #eidDay isl.math matches 1 unless score @s isl.cSweet = #year isl.math run function {NS}:eid/sweet
-    execute if score #blessings isl.math matches 1 if score #haram isl.math matches 0 unless score @s isl.eatCd matches 1.. run function {NS}:food/bless
+    execute if score #bismOn isl.math matches 0 if score #blessings isl.math matches 1 if score #haram isl.math matches 0 unless score @s isl.eatCd matches 1.. run function {NS}:food/bless
     scoreboard players set @s isl.ate_any 0
     scoreboard players set @s isl.ate_pork 0
     scoreboard players set @s isl.ate_carrion 0
@@ -905,6 +912,42 @@ F("food/bless", f"""
     scoreboard players set @s isl.eatCd 1200
     tellraw @a[distance=..16] [{{"text":"<","color":"gray"}},{{"selector":"@s","color":"gray"}},{{"text":"> ","color":"gray"}},{{"text":"Bismillah… Alhamdulillah","color":"gray","italic":true}}]
 """)
+# Strict Bismillah (needs plugin/IslamDatapackChat on Paper, which sets isl.bism when you say it in chat)
+F("food/check_bism", f"""
+    # said it in the last 30 s: the meal continues, keep the window open
+    execute if score @s isl.bism matches 1.. run return run scoreboard players set @s isl.bism 600
+    execute if score @s isl.forgot matches 1.. run return 0
+    execute unless entity @s[gamemode=!creative,gamemode=!spectator] run return 0
+    scoreboard players set @s isl.forgot 100
+    playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 0.5
+    tellraw @s {msg({"text":"You ate without saying Bismillah! ","color":"red","bold":True}, {"text":"Type ","color":"white"}, {"text":"Bismillah","color":"aqua","bold":True}, {"text":" in chat within 5 seconds. ","color":"white"}, {"text":"(If you forget at the start of a meal, the Sunnah is to say: Bismillahi awwalahu wa akhirahu)","color":"gray","italic":True})}
+""")
+F("food/forgot_tick", f"""
+    execute if score @s isl.bism matches 1.. run return run function {NS}:food/saved
+    scoreboard players remove @s isl.forgot 1
+    scoreboard players operation #s isl.math = @s isl.forgot
+    scoreboard players add #s isl.math 19
+    scoreboard players operation #s isl.math /= #20 isl.math
+    title @s actionbar [{{"text":"Say Bismillah in chat! ","color":"red","bold":true}},{{"score":{{"name":"#s","objective":"isl.math"}},"color":"white"}}]
+    execute if score @s isl.forgot matches 0 run function {NS}:food/punish
+""")
+F("food/saved", f"""
+    scoreboard players set @s isl.forgot 0
+    title @s actionbar {{"text":"Bismillahi awwalahu wa akhirahu","color":"aqua"}}
+    tellraw @s {msg({"text":"Bismillahi awwalahu wa akhirahu","color":"aqua","italic":True}, {"text":" (In the name of Allah, at its beginning and at its end). You're safe. Enjoy your meal!","color":"gray"})}
+""")
+F("food/punish", f"""
+    tellraw @a {msg({"selector":"@s"}, {"text":" ate without saying Bismillah.","color":"red"})}
+    damage @s 100000 {NS}:forgot_bismillah
+""")
+J(f"assets/{NS}/lang/en_us.json", {f"death.attack.{NS}.forgot_bismillah": "%1$s forgot to say Bismillah",
+                                   f"death.attack.{NS}.forgot_bismillah.player": "%1$s forgot to say Bismillah"})
+J(f"data/{NS}/damage_type/forgot_bismillah.json",
+  {"message_id": f"{NS}.forgot_bismillah", "scaling": "never", "exhaustion": 0.0})
+for tag in ["bypasses_armor", "bypasses_effects", "bypasses_resistance", "bypasses_enchantments",
+            "bypasses_invulnerability", "bypasses_shield", "no_knockback"]:
+    J(f"data/minecraft/tags/damage_type/{tag}.json", {"replace": False, "values": [f"{NS}:forgot_bismillah"]})
+
 F("food/haram", f"""
     execute if score #need isl.math matches 1 run return run tellraw @s {msg({"text":"You were starving, so eating this was allowed out of necessity (darura). ","color":"white"}, {"text":"\"But whoever is forced by necessity, neither desiring it nor transgressing, there is no sin upon him.\" (2:173)","color":"gray","italic":True})}
     execute if score #haram isl.math matches 1 run tellraw @s {msg({"text":"Pork is haram (forbidden) in Islam (2:173). ","color":"red"}, {"text":"You feel unwell. (It's allowed if you're starving: 3 drumsticks or less.)","color":"gray"})}
@@ -1239,7 +1282,8 @@ SKIPS = [
 # ----------------------------------------------------------------------------
 TOGGLES = [("adhan", "Adhan (prayer time) announcements"), ("halal", "Halal food rules (pork & carrion)"),
            ("fastrules", "Ramadan fasting rules"), ("blessings", "Duas in chat (eating, sleep, rain, travel)"),
-           ("holidays", "Holidays, Ramadan & Eid")]
+           ("holidays", "Holidays, Ramadan & Eid"),
+           ("strictbism", "Strict Bismillah: say it in chat before eating, or die (Paper plugin)")]
 for key, label in TOGGLES:
     F(f"settings/toggle_{key}", f"""
         execute store success score #t isl.math if score #{key} isl.math matches 1
@@ -1341,7 +1385,7 @@ static_dialog("halal", "Halal Food", [
     [head("Pork "), {"text": "(raw or cooked porkchop), Qur'an 2:173"}],
     [head("Carrion "), {"text": "(rotten flesh: an animal that died by itself), Qur'an 5:3"}],
     {"text": "Eating them makes you feel unwell (nausea, weakness, bad luck). But if you're starving (3 drumsticks or less), it's allowed: \"whoever is forced by necessity... there is no sin upon him.\""},
-    {"text": "Say Bismillah (in the name of Allah) before eating and Alhamdulillah (praise be to Allah) after. The datapack shows this in chat; you can turn it off in Settings.", "color": "gray"},
+    {"text": "Say Bismillah (in the name of Allah) before eating and Alhamdulillah (praise be to Allah) after. On servers with the IslamDatapackChat plugin, Strict Bismillah is on: type Bismillah in chat before you eat, or you die 5 seconds after eating unless you say it then. Ops can turn it off in Settings.", "color": "gray"},
     {"text": "In real life, halal meat must also be slaughtered in a specific, humane way, and alcohol is forbidden too.", "color": "gray", "italic": True},
 ], [act("Duas", dialog=f"{NS}:duas")])
 

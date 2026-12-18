@@ -1,4 +1,4 @@
-# Islam Datapack ☪ (v1.0.0)
+# Islam Datapack ☪ (v1.1.0)
 
 Islam in Minecraft Java Edition **26.2, 26.3 and 26.4.x**. It covers the five daily prayers with wudu and the Qibla, a Hijri calendar, Ramadan with fasting, suhoor, iftar, Taraweeh and Laylat al-Qadr, both Eids with Qurbani, zakat and sadaqah, halal food, duas, mosques that generate in the world, and an Imam villager.
 
@@ -14,13 +14,15 @@ curl -fsSL https://raw.githubusercontent.com/david112345/muslim/main/dist/instal
 
 Your server folder (where `server.properties` is) is assumed to be `/opt/minecraft`. If it's somewhere else, put `MC_DIR=/path/to/server` before `bash`. The installer restarts the server if it runs as a systemd service; otherwise, restart it yourself. The pack generates mosques, so it only loads at startup. **Players don't install anything.**
 
+On Paper or Spigot it also installs `IslamDatapackChat-1.1.0.jar` into `plugins/`. Data packs can't read chat, so this small companion plugin is what lets the game hear you say Bismillah. Without it (vanilla, Fabric, single-player), Strict Bismillah stays off automatically.
+
 `dist/install-islam-datapack.sh` is the same installer with both packs built in, for machines without internet access.
 
-**As a mod.** Put `dist/islamdatapack-1.0.0.jar` in your `mods` folder. It works on Fabric or Quilt (with Fabric API), Forge and NeoForge, and holds both the data and the textures.
+**As a mod.** Put `dist/islamdatapack-1.1.0.jar` in your `mods` folder. It works on Fabric or Quilt (with Fabric API), Forge and NeoForge, and holds both the data and the textures.
 
 **Single-player vanilla:**
-- Put `dist/IslamDatapack-1.0.0-data.zip` in `<world>/datapacks/`.
-- Turn on `dist/IslamDatapack-1.0.0-resources.zip` as a resource pack.
+- Put `dist/IslamDatapack-1.1.0-data.zip` in `<world>/datapacks/`.
+- Turn on `dist/IslamDatapack-1.1.0-resources.zip` as a resource pack.
 
 When it loads, every player gets the **Islam Guide** (a green book on a stick). Right-click it to open the menu. Typing `/trigger islam set 1` opens the menu too.
 
@@ -43,6 +45,7 @@ When it loads, every player gets the **Islam Guide** (a green book on a stick). 
 | **Sadaqah** | Drop emeralds or food next to a villager. |
 | **Zakat** | Once each Hijri year, if you carry more than 20 emeralds (the nisab), you can pay 2.5% from the Zakat menu. |
 | Halal | Pork and rotten flesh are haram unless you're starving. You say "Bismillah" before eating and "Alhamdulillah" after. |
+| **Strict Bismillah** (Paper servers) | Type **Bismillah** in chat before you eat. Eat without it and you get 5 seconds to say it (the Sunnah dua for forgetting is *Bismillahi awwalahu wa akhirahu*); otherwise you die. One Bismillah covers a meal: you have 30 seconds to start eating, and each bite keeps it open. Creative and spectator are exempt. Ops can turn it off in Settings. |
 | Dhikr | Right-click the tasbih to count 33/33/34. |
 
 **Items:**
@@ -113,6 +116,6 @@ Quotes are short and cited (for example, 2:183 on fasting).
 python3 build.py            # needs Pillow + nbtlib -> build/ and dist/
 ```
 
-`tools/build_mosque.py` and `tools/export_structure.py` regenerate `src/mosque.nbt` from a test server. `tools/validate_macros.py` checks every macro command against a real server.
+`plugin/build_plugin.sh <folder of Paper's bundled library jars>` compiles the chat plugin. `tools/build_mosque.py` and `tools/export_structure.py` regenerate `src/mosque.nbt` from a test server. `tools/validate_macros.py` checks every macro command against a real server.
 
 26.3 changed several JSON formats. The data pack therefore includes an overlay, `legacy_26_2/`, with older-format copies of the predicates, advancements and loot tables that 26.2 needs. Minecraft applies it automatically.

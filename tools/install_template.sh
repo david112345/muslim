@@ -8,6 +8,7 @@ set -euo pipefail
 MC_DIR="${MC_DIR:-/opt/minecraft}"
 DATA_ZIP="IslamDatapack-__VERSION__-data.zip"
 RES_ZIP="IslamDatapack-__VERSION__-resources.zip"
+PLUGIN_JAR="IslamDatapackChat-__VERSION__.jar"
 MODE="__MODE__"        # github: download from the repo | embedded: zips are inside this script
 RAW="__RAW__"          # raw.githubusercontent.com base URL (github mode)
 PORT="${RESPACK_PORT:-8999}"
@@ -39,6 +40,15 @@ rm -f "$PACKS"/IslamDatapack-*-data.zip
 fetch "$DATA_ZIP" "$PACKS/$DATA_ZIP"
 chown -R "$OWNER" "$PACKS"
 say "Data pack installed: $PACKS/$DATA_ZIP"
+
+# 1b. Chat plugin (Paper/Spigot servers): lets the pack hear "Bismillah" in chat ----------------------------
+if [ -d "$MC_DIR/plugins" ] || ls "$MC_DIR"/paper*.jar >/dev/null 2>&1; then
+    mkdir -p "$MC_DIR/plugins"
+    rm -f "$MC_DIR/plugins"/IslamDatapackChat-*.jar
+    fetch "$PLUGIN_JAR" "$MC_DIR/plugins/$PLUGIN_JAR"
+    chown "$OWNER" "$MC_DIR/plugins" "$MC_DIR/plugins/$PLUGIN_JAR"
+    say "Chat plugin installed: $MC_DIR/plugins/$PLUGIN_JAR (Strict Bismillah)"
+fi
 
 # 2. Texture pack -------------------------------------------------------------------------------
 RES_DIR="$MC_DIR/islam-resources"

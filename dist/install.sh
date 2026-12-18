@@ -1,13 +1,14 @@
 #!/bin/bash
-# Islam Datapack 1.0.0 installer for a Minecraft Java server (vanilla, Paper, Spigot, Fabric...).
+# Islam Datapack 1.1.0 installer for a Minecraft Java server (vanilla, Paper, Spigot, Fabric...).
 #   sudo bash install.sh            (server folder defaults to /opt/minecraft; override with MC_DIR=...)
 # 1. puts the data pack in <world>/datapacks
 # 2. sets the texture pack in server.properties so players get it when they join
 # 3. restarts the server (worldgen data packs only load at startup)
 set -euo pipefail
 MC_DIR="${MC_DIR:-/opt/minecraft}"
-DATA_ZIP="IslamDatapack-1.0.0-data.zip"
-RES_ZIP="IslamDatapack-1.0.0-resources.zip"
+DATA_ZIP="IslamDatapack-1.1.0-data.zip"
+RES_ZIP="IslamDatapack-1.1.0-resources.zip"
+PLUGIN_JAR="IslamDatapackChat-1.1.0.jar"
 MODE="github"        # github: download from the repo | embedded: zips are inside this script
 RAW="https://raw.githubusercontent.com/david112345/muslim/main/dist"          # raw.githubusercontent.com base URL (github mode)
 PORT="${RESPACK_PORT:-8999}"
@@ -39,6 +40,15 @@ rm -f "$PACKS"/IslamDatapack-*-data.zip
 fetch "$DATA_ZIP" "$PACKS/$DATA_ZIP"
 chown -R "$OWNER" "$PACKS"
 say "Data pack installed: $PACKS/$DATA_ZIP"
+
+# 1b. Chat plugin (Paper/Spigot servers): lets the pack hear "Bismillah" in chat ----------------------------
+if [ -d "$MC_DIR/plugins" ] || ls "$MC_DIR"/paper*.jar >/dev/null 2>&1; then
+    mkdir -p "$MC_DIR/plugins"
+    rm -f "$MC_DIR/plugins"/IslamDatapackChat-*.jar
+    fetch "$PLUGIN_JAR" "$MC_DIR/plugins/$PLUGIN_JAR"
+    chown "$OWNER" "$MC_DIR/plugins" "$MC_DIR/plugins/$PLUGIN_JAR"
+    say "Chat plugin installed: $MC_DIR/plugins/$PLUGIN_JAR (Strict Bismillah)"
+fi
 
 # 2. Texture pack -------------------------------------------------------------------------------
 RES_DIR="$MC_DIR/islam-resources"

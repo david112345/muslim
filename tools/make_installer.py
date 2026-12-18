@@ -22,7 +22,8 @@ def b64(path):
 
 def main():
     t = (ROOT / "tools" / "install_template.sh").read_text().replace("__VERSION__", VERSION)
-    zips = [f"IslamDatapack-{VERSION}-data.zip", f"IslamDatapack-{VERSION}-resources.zip"]
+    zips = [f"IslamDatapack-{VERSION}-data.zip", f"IslamDatapack-{VERSION}-resources.zip",
+            f"IslamDatapackChat-{VERSION}.jar"]
     gh = t.replace("__MODE__", "github").replace("__RAW__", f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/dist")
     emb = t.replace("__MODE__", "embedded").replace("__RAW__", "")
     emb += "".join(f"__BEGIN_{z}__\n{b64(DIST / z)}\n__END_{z}__\n" for z in zips)
